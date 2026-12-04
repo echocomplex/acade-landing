@@ -199,8 +199,8 @@
       }
     }
 
-    function showError() {
-      setHint('Не удалось отправить заявку. Попробуйте ещё раз или позвоните: +7 (993) 625-71-02.', true);
+    function showError(message) {
+      setHint(message || 'Не удалось отправить заявку. Попробуйте ещё раз или позвоните: +7 (993) 625-71-02.', true);
     }
 
     function getSubjectLabel() {
@@ -296,8 +296,13 @@
 
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timeoutId = controller
-        ? window.setTimeout(function () { controller.abort(); }, 15000)
+        ? window.setTimeout(function () { controller.abort(); }, 45000)
         : null;
+      var slowNoticeId = window.setTimeout(function () {
+        if (isSubmitting) {
+          setHint('Сервис отвечает дольше обычного — ещё отправляем. Не закрывайте страницу.', false);
+        }
+      }, 12000);
 
       fetch(FORM_ENDPOINT, {
         method: 'POST',
@@ -320,14 +325,23 @@
         .then(function () {
           isSubmitting = false;
           if (timeoutId) window.clearTimeout(timeoutId);
+          if (slowNoticeId) window.clearTimeout(slowNoticeId);
           setLoading(false);
           showSuccess(true);
         })
-        .catch(function () {
+        .catch(function (error) {
           isSubmitting = false;
           if (timeoutId) window.clearTimeout(timeoutId);
+          if (slowNoticeId) window.clearTimeout(slowNoticeId);
           setLoading(false);
-          showError();
+          if (error && error.name === 'AbortError') {
+            showError('Сервис не ответил вовремя. Проверьте соединение и попробуйте ещё раз.');
+          } else {
+            showError();
+          }
+          if (window.console && typeof window.console.warn === 'function') {
+            window.console.warn('Acade form submission failed:', error);
+          }
         });
     });
 
