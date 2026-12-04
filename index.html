@@ -656,7 +656,21 @@
           </ul>
         </div>
 
-        <form class="lead-form" id="leadForm" novalidate>
+        <form class="lead-form" id="leadForm" action="https://formsubmit.co/nutfitcommercial@gmail.com" method="POST" novalidate>
+          <input type="hidden" name="_subject" id="leadSubject" value="Новая заявка с сайта Acade AI" />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_captcha" value="false" />
+          <input type="hidden" name="page" id="leadPage" value="" />
+          <input type="hidden" name="referrer" id="leadReferrer" value="" />
+          <input type="hidden" name="utm_source" id="leadUtmSource" value="" />
+          <input type="hidden" name="utm_medium" id="leadUtmMedium" value="" />
+          <input type="hidden" name="utm_campaign" id="leadUtmCampaign" value="" />
+          <input type="hidden" name="utm_content" id="leadUtmContent" value="" />
+          <input type="hidden" name="utm_term" id="leadUtmTerm" value="" />
+          <div class="form-honeypot" aria-hidden="true">
+            <label for="lead-honey">Не заполняйте это поле</label>
+            <input id="lead-honey" name="_honey" type="text" tabindex="-1" autocomplete="off" />
+          </div>
           <div class="form-fields">
             <div class="field">
               <label for="lead-name">Как вас зовут</label>
@@ -677,7 +691,7 @@
                 <option value="other">Другой предмет</option>
               </select>
             </div>
-            <button class="btn btn-primary btn-block btn-lg" type="submit">Получить доступ <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="btn btn-primary btn-block btn-lg" id="leadSubmit" type="submit">Получить доступ <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <p class="form-hint" id="formHint" role="status" aria-live="polite">3 урока бесплатно. Без карты. Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
           </div>
           <div class="form-success" role="status" aria-live="polite">

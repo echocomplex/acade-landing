@@ -121,14 +121,45 @@
 
   var form = document.getElementById('leadForm');
   if (form) {
+    var FORM_ENDPOINT = 'https://formsubmit.co/ajax/nutfitcommercial@gmail.com';
+    var METRIKA_ID = 113534810;
+
     var nameInput = form.querySelector('#lead-name');
     var contactInput = form.querySelector('#lead-contact');
+    var subjectInput = form.querySelector('#lead-subject');
     var hint = form.querySelector('#formHint');
     var resetButton = form.querySelector('#formReset');
+    var submitButton = form.querySelector('#leadSubmit');
     var successTitle = form.querySelector('.form-success h3');
+    var honeyInput = form.querySelector('[name="_honey"]');
+    var pageField = form.querySelector('#leadPage');
+    var referrerField = form.querySelector('#leadReferrer');
     var hintDefault = hint ? hint.textContent : '';
+    var submitDefaultHtml = submitButton ? submitButton.innerHTML : '';
+    var isSubmitting = false;
+
+    var utmFields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+    var utmInputs = {};
+    utmFields.forEach(function (key) {
+      utmInputs[key] = form.querySelector('[name="' + key + '"]');
+    });
 
     if (successTitle) successTitle.setAttribute('tabindex', '-1');
+
+    function hydrateHiddenFields() {
+      if (pageField) pageField.value = window.location.href;
+      if (referrerField) referrerField.value = document.referrer || '';
+
+      if (!window.URLSearchParams) return;
+      var params = new URLSearchParams(window.location.search);
+      utmFields.forEach(function (key) {
+        var input = utmInputs[key];
+        var value = params.get(key);
+        if (input && value) input.value = value.slice(0, 200);
+      });
+    }
+
+    hydrateHiddenFields();
 
     function setHint(message, isError) {
       if (!hint) return;
@@ -146,6 +177,42 @@
       input.removeAttribute('aria-invalid');
     }
 
+    function setLoading(loading) {
+      if (submitButton) {
+        submitButton.disabled = loading;
+        submitButton.classList.toggle('is-loading', loading);
+        if (loading) {
+          submitButton.textContent = 'Отправляем…';
+        } else {
+          submitButton.innerHTML = submitDefaultHtml;
+        }
+      }
+      form.setAttribute('aria-busy', loading ? 'true' : 'false');
+    }
+
+    function showSuccess(trackGoal) {
+      form.classList.add('is-sent');
+      setHint(hintDefault, false);
+      if (successTitle) successTitle.focus();
+      if (trackGoal && typeof window.ym === 'function') {
+        window.ym(METRIKA_ID, 'reachGoal', 'lead_form');
+      }
+    }
+
+    function showError() {
+      setHint('Не удалось отправить заявку. Попробуйте ещё раз или позвоните: +7 (993) 625-71-02.', true);
+    }
+
+    function getSubjectLabel() {
+      if (!subjectInput) return '';
+      var option = subjectInput.options[subjectInput.selectedIndex];
+      return option ? option.textContent.trim() : subjectInput.value;
+    }
+
+    function readValue(input) {
+      return input ? input.value.trim() : '';
+    }
+
     [nameInput, contactInput].forEach(function (input) {
       if (!input) return;
       input.addEventListener('input', function () {
@@ -156,6 +223,8 @@
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
+
+      if (isSubmitting) return;
 
       var isValid = true;
       var firstInvalid = null;
@@ -191,15 +260,84 @@
         return;
       }
 
-      form.classList.add('is-sent');
-      setHint(hintDefault, false);
-      if (successTitle) successTitle.focus();
+      if (honeyInput && honeyInput.value.trim()) {
+        showSuccess(false);
+        return;
+      }
+
+      if (!window.fetch) {
+        form.submit();
+        return;
+      }
+
+      isSubmitting = true;
+      setLoading(true);
+      setHint('Отправляем заявку…', false);
+
+      var nameValue = nameInput.value.trim();
+      var subjectLabel = getSubjectLabel();
+      var payload = {
+        name: nameValue,
+        contact: contactValue,
+        subject: subjectLabel,
+        page: window.location.href,
+        referrer: document.referrer || '',
+        _subject: 'Новая заявка Acade AI: ' + nameValue + ' · ' + subjectLabel,
+        _template: 'table',
+        _captcha: 'false'
+      };
+
+      if (isEmail) payload._replyto = contactValue;
+
+      utmFields.forEach(function (key) {
+        var input = utmInputs[key];
+        if (input && input.value.trim()) payload[key] = input.value.trim();
+      });
+
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timeoutId = controller
+        ? window.setTimeout(function () { controller.abort(); }, 15000)
+        : null;
+
+      fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      })
+        .then(function (response) {
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            if (!response.ok) throw new Error('FormSubmit HTTP ' + response.status);
+            if (data && (data.success === false || data.success === 'false')) {
+              throw new Error('FormSubmit rejected the request');
+            }
+            return data;
+          });
+        })
+        .then(function () {
+          isSubmitting = false;
+          if (timeoutId) window.clearTimeout(timeoutId);
+          setLoading(false);
+          showSuccess(true);
+        })
+        .catch(function () {
+          isSubmitting = false;
+          if (timeoutId) window.clearTimeout(timeoutId);
+          setLoading(false);
+          showError();
+        });
     });
 
     if (resetButton) {
       resetButton.addEventListener('click', function () {
         form.classList.remove('is-sent');
         form.reset();
+        hydrateHiddenFields();
+        isSubmitting = false;
+        setLoading(false);
         if (nameInput) clearInvalid(nameInput);
         if (contactInput) clearInvalid(contactInput);
         setHint(hintDefault, false);

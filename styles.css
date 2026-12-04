@@ -138,6 +138,18 @@ button, input, select { font: inherit; }
   transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease, filter .16s ease;
 }
 .btn:active { transform: translateY(1px); }
+.btn:disabled,
+.btn[disabled] { cursor: wait; opacity: .72; transform: none; box-shadow: none; }
+.btn.is-loading::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
 .btn-sm { padding: 9px 15px; font-size: .88rem; border-radius: 10px; }
 .btn-lg { padding: 16px 26px; font-size: 1.02rem; }
 .btn-block { width: 100%; }
@@ -1657,6 +1669,13 @@ button, input, select { font: inherit; }
   text-align: center;
 }
 .form-hint.is-error { color: #ff9b8f; }
+.form-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .form-success { display: none; }
 .lead-form.is-sent .form-fields { display: none; }
 .lead-form.is-sent .form-success {
@@ -1757,6 +1776,9 @@ button, input, select { font: inherit; }
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 @keyframes pulseDot {
   0%, 100% { box-shadow: 0 0 0 4px rgba(74, 222, 128, .14); }
